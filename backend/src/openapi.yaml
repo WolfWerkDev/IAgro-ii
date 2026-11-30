@@ -1,0 +1,539 @@
+openapi: 3.0.3
+info:
+  title: IAgro II - API REST
+  version: 1.0.0
+  description: |
+    API de IAgro II: asesoría agrícola personalizada a partir de las lecturas IoT (Agrolink) de cada finca.
+
+    **Cómo probarla desde Swagger UI**
+    1. Ejecuta `POST /api/auth/login` con un usuario de demostración (`agricultor@iagro.co` / `Demo123!`).
+    2. Copia el `token` de la respuesta, pulsa **Authorize** y pega el valor.
+    3. Prueba el resto de endpoints.
+servers:
+  - url: /
+    description: Servidor actual
+tags:
+  - name: Autenticación
+  - name: Fincas
+  - name: Cultivos
+  - name: Lecturas y alertas
+  - name: Asistente IA
+  - name: Administración
+paths:
+  /api/auth/register:
+    post:
+      tags: [Autenticación]
+      summary: Registra un nuevo agricultor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistroRequest' }
+      responses:
+        '201':
+          description: Usuario creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '409':
+          description: El correo ya está registrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/auth/login:
+    post:
+      tags: [Autenticación]
+      summary: Inicia sesión y devuelve un token JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+            example: { email: agricultor@iagro.co, password: Demo123! }
+      responses:
+        '200':
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401':
+          description: Credenciales incorrectas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/auth/me:
+    get:
+      tags: [Autenticación]
+      summary: Devuelve el usuario autenticado
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Usuario actual
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+  /api/fincas:
+    get:
+      tags: [Fincas]
+      summary: Lista las fincas del usuario (el administrador ve todas)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Lista de fincas con sus cultivos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Finca' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+    post:
+      tags: [Fincas]
+      summary: Crea una finca
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FincaRequest' }
+      responses:
+        '201':
+          description: Finca creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Finca' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+  /api/fincas/{id}:
+    parameters:
+      - $ref: '#/components/parameters/FincaId'
+    get:
+      tags: [Fincas]
+      summary: Consulta una finca
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Finca
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Finca' }
+        '403': { $ref: '#/components/responses/SinAcceso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    put:
+      tags: [Fincas]
+      summary: Actualiza una finca
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FincaRequest' }
+      responses:
+        '200':
+          description: Finca actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Finca' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '403': { $ref: '#/components/responses/SinAcceso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    delete:
+      tags: [Fincas]
+      summary: Elimina una finca con sus cultivos y lecturas
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Finca eliminada }
+        '403': { $ref: '#/components/responses/SinAcceso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /api/fincas/{id}/cultivos:
+    parameters:
+      - $ref: '#/components/parameters/FincaId'
+    post:
+      tags: [Cultivos]
+      summary: Asocia un cultivo a la finca
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CultivoRequest' }
+      responses:
+        '201':
+          description: Cultivo creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cultivo' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '403': { $ref: '#/components/responses/SinAcceso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /api/fincas/{id}/cultivos/{cultivoId}:
+    delete:
+      tags: [Cultivos]
+      summary: Elimina un cultivo de la finca
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/FincaId'
+        - name: cultivoId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '204': { description: Cultivo eliminado }
+        '403': { $ref: '#/components/responses/SinAcceso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /api/fincas/{id}/lecturas:
+    get:
+      tags: [Lecturas y alertas]
+      summary: Lecturas históricas por rango de fechas (máximo 31 días)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/FincaId'
+        - name: desde
+          in: query
+          description: Inicio del rango (ISO 8601). Por defecto, 24 horas antes de `hasta`.
+          schema: { type: string, format: date-time }
+        - name: hasta
+          in: query
+          description: Fin del rango (ISO 8601). Por defecto, ahora.
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Lecturas ordenadas por fecha ascendente
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Lectura' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '403': { $ref: '#/components/responses/SinAcceso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /api/fincas/{id}/lecturas/ultima:
+    get:
+      tags: [Lecturas y alertas]
+      summary: Última lectura de la finca
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/FincaId'
+      responses:
+        '200':
+          description: Última lectura
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Lectura' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /api/fincas/{id}/alertas:
+    get:
+      tags: [Lecturas y alertas]
+      summary: Alertas de las últimas 24 horas (variables fuera de rango)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/FincaId'
+      responses:
+        '200':
+          description: Alertas agrupadas por episodio
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Alerta' }
+        '403': { $ref: '#/components/responses/SinAcceso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /api/umbrales:
+    get:
+      tags: [Lecturas y alertas]
+      summary: Rangos aceptables de cada variable
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Umbrales por variable
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: { $ref: '#/components/schemas/Umbral' }
+  /api/chat:
+    post:
+      tags: [Asistente IA]
+      summary: Envía una consulta al asistente con el contexto de la finca
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChatRequest' }
+      responses:
+        '201':
+          description: Respuesta del asistente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatRespuesta' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '403': { $ref: '#/components/responses/SinAcceso' }
+        '429':
+          description: Se alcanzó el límite diario de consultas del plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/chat/historial:
+    get:
+      tags: [Asistente IA]
+      summary: Historial de conversación del usuario para una finca (últimos 50 mensajes)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: fincaId
+          in: query
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Mensajes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Mensaje' }
+  /api/admin/usuarios:
+    get:
+      tags: [Administración]
+      summary: Lista los usuarios (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Usuarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/UsuarioAdmin' }
+        '403': { $ref: '#/components/responses/SinAcceso' }
+  /api/admin/usuarios/{id}:
+    patch:
+      tags: [Administración]
+      summary: Cambia el plan de suscripción de un usuario (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan]
+              properties:
+                plan: { $ref: '#/components/schemas/Plan' }
+      responses:
+        '200':
+          description: Usuario actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '403': { $ref: '#/components/responses/SinAcceso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /api/admin/estadisticas:
+    get:
+      tags: [Administración]
+      summary: Estadísticas generales (solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Totales del sistema
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usuarios: { type: integer }
+                  fincas: { type: integer }
+                  cultivos: { type: integer }
+                  lecturas: { type: integer }
+                  consultasIA: { type: integer }
+        '403': { $ref: '#/components/responses/SinAcceso' }
+  /api/admin/auditoria:
+    get:
+      tags: [Administración]
+      summary: Registro de acciones (últimas 100, solo ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Eventos de auditoría, del más reciente al más antiguo
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Auditoria' }
+        '403': { $ref: '#/components/responses/SinAcceso' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    FincaId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+  responses:
+    DatosInvalidos:
+      description: Datos inválidos
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NoAutenticado:
+      description: Token ausente, inválido o vencido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    SinAcceso:
+      description: El usuario no tiene permiso para este recurso
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NoEncontrado:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string, example: Token requerido }
+        detalles:
+          type: object
+          additionalProperties: { type: string }
+    Plan:
+      type: string
+      enum: [GRATUITO, BASICO, PRO]
+    Usuario:
+      type: object
+      properties:
+        id: { type: integer }
+        nombre: { type: string }
+        email: { type: string, format: email }
+        rol: { type: string, enum: [AGRICULTOR, ADMIN] }
+        plan: { $ref: '#/components/schemas/Plan' }
+    UsuarioAdmin:
+      allOf:
+        - $ref: '#/components/schemas/Usuario'
+        - type: object
+          properties:
+            creadoEn: { type: string, format: date-time }
+            fincas: { type: integer }
+    RegistroRequest:
+      type: object
+      required: [nombre, email, password]
+      properties:
+        nombre: { type: string, minLength: 2 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string }
+        usuario: { $ref: '#/components/schemas/Usuario' }
+    Cultivo:
+      type: object
+      properties:
+        id: { type: integer }
+        fincaId: { type: integer }
+        nombre: { type: string, example: Papa }
+        variedad: { type: string, example: Pastusa suprema }
+        fechaSiembra: { type: string, format: date }
+    CultivoRequest:
+      type: object
+      required: [nombre, fechaSiembra]
+      properties:
+        nombre: { type: string }
+        variedad: { type: string }
+        fechaSiembra: { type: string, format: date }
+    Finca:
+      type: object
+      properties:
+        id: { type: integer }
+        nombre: { type: string }
+        ubicacion: { type: string }
+        hectareas: { type: number }
+        usuarioId: { type: integer }
+        cultivos:
+          type: array
+          items: { $ref: '#/components/schemas/Cultivo' }
+    FincaRequest:
+      type: object
+      required: [nombre, ubicacion, hectareas]
+      properties:
+        nombre: { type: string }
+        ubicacion: { type: string }
+        hectareas: { type: number, exclusiveMinimum: 0 }
+    Lectura:
+      type: object
+      properties:
+        id: { type: integer }
+        fecha: { type: string, format: date-time }
+        temperatura: { type: number, description: Grados Celsius }
+        humedadSuelo: { type: number, description: Porcentaje }
+        humedadAire: { type: number, description: Porcentaje }
+    Umbral:
+      type: object
+      properties:
+        min: { type: number }
+        max: { type: number }
+        unidad: { type: string }
+        nombre: { type: string }
+    Alerta:
+      type: object
+      properties:
+        id: { type: string }
+        variable: { type: string, enum: [temperatura, humedadSuelo, humedadAire] }
+        nombre: { type: string }
+        tipo: { type: string, enum: [BAJA, ALTA] }
+        severidad: { type: string, enum: [MEDIA, ALTA] }
+        vigente: { type: boolean }
+        fechaInicio: { type: string, format: date-time }
+        fechaFin: { type: string, format: date-time }
+        valorExtremo: { type: number }
+        lecturas: { type: integer }
+        mensaje: { type: string }
+    ChatRequest:
+      type: object
+      required: [fincaId, mensaje]
+      properties:
+        fincaId: { type: integer }
+        mensaje: { type: string, minLength: 2, maxLength: 500, example: ¿Debo regar hoy? }
+    Mensaje:
+      type: object
+      properties:
+        id: { type: integer }
+        fincaId: { type: integer }
+        autor: { type: string, enum: [usuario, asistente] }
+        texto: { type: string }
+        fecha: { type: string, format: date-time }
+    ChatRespuesta:
+      allOf:
+        - $ref: '#/components/schemas/Mensaje'
+        - type: object
+          properties:
+            restantes:
+              type: integer
+              description: Consultas que le quedan hoy según su plan
+    Auditoria:
+      type: object
+      properties:
+        id: { type: integer }
+        fecha: { type: string, format: date-time }
+        usuario: { type: string }
+        accion: { type: string }
+        detalle: { type: string }

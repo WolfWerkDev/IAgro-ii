@@ -1,0 +1,15 @@
+# Levanta la API (con Swagger) y el frontend ya compilado con un solo comando:  docker compose up --build
+services:
+  api:
+    build: ./backend
+    environment:
+      JWT_SECRET: cambia-este-secreto-largo-y-aleatorio
+      CORS_ORIGIN: http://localhost:8081
+    ports: ["8080:8080"]
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8080
+    ports: ["8081:80"]
+    depends_on: [api]
