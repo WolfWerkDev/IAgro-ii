@@ -88,8 +88,13 @@ docker compose up --build
    (URL del frontend, sin barra final).
 2. **Interfaz** (Vercel, Netlify, Render Static…): carpeta `frontend`, comando `npm run build`, salida `dist`.
    Variable: `VITE_API_URL` = URL pública de la API (ver `frontend/.env.example`).
-   `vercel.json` y `public/_redirects` ya incluyen la regla para que las rutas de React Router (p. ej. `/fincas/2`)
+   `public/_redirects` incluye la regla para que las rutas de React Router (p. ej. `/fincas/2`)
    no den 404 al recargar.
+
+**Opción C – todo en Vercel (serverless, un solo dominio):** el `vercel.json` de la raíz define dos servicios
+(`backend` en `/api/*` y `frontend` en el resto). Variable: `JWT_SECRET`; dejar `VITE_API_URL` vacía.
+Limitación: los datos viven en memoria y se reinician con cada arranque en frío de la función, y no hay
+simulador de lecturas (solo se ejecuta en servidor tradicional). Para persistir datos se necesita una base de datos.
 
 ## Alcance y limitaciones
 
