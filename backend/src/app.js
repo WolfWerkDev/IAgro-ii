@@ -5,8 +5,6 @@ import bcrypt from 'bcryptjs';
 import swaggerUi from 'swagger-ui-express';
 import YAML from 'yaml';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
 import {
   LIMITES_PLAN,
   UMBRALES,
@@ -19,8 +17,10 @@ import {
 import { calcularAlertas } from './alertas.js';
 import { responderConsulta } from './asesor.js';
 
-const aqui = dirname(fileURLToPath(import.meta.url));
-const especificacion = YAML.parse(readFileSync(join(aqui, 'openapi.yaml'), 'utf8'));
+// new URL(..., import.meta.url) es el patrón que el empaquetador de Vercel detecta para incluir el archivo.
+const especificacion = YAML.parse(
+  readFileSync(new URL('./openapi.yaml', import.meta.url), 'utf8'),
+);
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const publico = (u) => ({
